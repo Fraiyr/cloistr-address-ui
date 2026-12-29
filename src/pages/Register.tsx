@@ -21,6 +21,16 @@ export function Register() {
   const [isAvailable, setIsAvailable] = useState(false)
   const [priceSats, setPriceSats] = useState<number | undefined>()
   const [showLoginPrompt, setShowLoginPrompt] = useState(false)
+  // The name a signed-out visitor pressed Get on. Once they have signed in
+  // (or created an account) in the box, carry on to it: they already chose.
+  const [pendingName, setPendingName] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (authState.pubkey && pendingName) {
+      setShowLoginPrompt(false)
+      navigate(`/purchase/${pendingName}`)
+    }
+  }, [authState.pubkey, pendingName, navigate])
   // undefined = still loading, null = the price list could not be read.
   // Distinguished so a failed fetch renders NOTHING rather than an empty or
   // half-populated table, which reads as a complete price list.
@@ -55,6 +65,7 @@ export function Register() {
     if (!selectedUsername || !isAvailable) return
 
     if (!authState.pubkey) {
+      setPendingName(selectedUsername)
       setShowLoginPrompt(true)
       return
     }
@@ -75,7 +86,7 @@ export function Register() {
 
         {authState.pubkey && (
           <section className="welcome-back">
-            <p>Welcome back! <a href="/dashboard">Go to your dashboard</a> to manage your address.</p>
+            <p>You are signed in. <a href="/dashboard">Go to your dashboard</a> to manage your addresses.</p>
           </section>
         )}
 
@@ -103,12 +114,12 @@ export function Register() {
 
         <section className="features">
           <div className="feature">
-            <h3>NIP-05 Verification</h3>
-            <p>Verify your Nostr identity. Show up as {nip05Address('alice')} in all Nostr clients.</p>
+            <h3>A verified name</h3>
+            <p>A verified name people can find you by, shown as {nip05Address('alice')} in Nostr apps.</p>
           </div>
           <div className="feature">
-            <h3>Lightning Address</h3>
-            <p>Receive Bitcoin payments to your address. Forward to your existing wallet - non-custodial.</p>
+            <h3>Get paid</h3>
+            <p>Receive Bitcoin payments at your address, passed straight to your own wallet. We never hold your funds.</p>
           </div>
           <div className="feature">
             <h3>Future Email</h3>
@@ -152,7 +163,10 @@ export function Register() {
 
       <LoginModal
         isOpen={showLoginPrompt}
-        onClose={() => setShowLoginPrompt(false)}
+        onClose={() => {
+          setShowLoginPrompt(false)
+          setPendingName(null)
+        }}
         signerUrl={serviceConfig.signerUrl}
       />
     </div>

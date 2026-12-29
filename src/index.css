@@ -1519,3 +1519,11 @@ body {
     width: 100%;
   }
 }
+
+/* Long keys (npubs) inside hints wrap instead of widening the page (card #618:
+   the transfer confirmation pushed the dashboard to ~560 px at 390 px). */
+.input-hint code,
+.success-message {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
