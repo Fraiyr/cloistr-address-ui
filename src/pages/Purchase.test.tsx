@@ -114,7 +114,9 @@ describe('Purchase', () => {
     expect(api.getPaymentStatus).not.toHaveBeenCalled()
   })
 
-  it('offers a new invoice when the shown one expires', async () => {
+  it('does not offer a new invoice off the page clock alone, only once the server says expired', async () => {
+    // cloistr-pr on !125: a fast local clock must not mint a second payable
+    // invoice for one purchase.
     api.getPurchaseQuote.mockResolvedValue(paidQuote)
     api.createPurchaseInvoice
       .mockResolvedValueOnce({ ...invoice, expires_at: new Date(Date.now() + 2000).toISOString() })
@@ -125,10 +127,41 @@ describe('Purchase', () => {
     await flush()
     await act(async () => { vi.advanceTimersByTime(4000) })
     await flush()
+    expect(screen.queryByRole('button', { name: 'Get a new invoice' })).toBeNull()
+    expect(screen.getByText(/checking whether it was paid/i)).toBeTruthy()
+    api.getPaymentStatus.mockResolvedValue({ status: 'expired' })
+    await act(async () => { vi.advanceTimersByTime(3500) })
+    await flush()
     expect(screen.getByText(/expired before it was paid/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Get a new invoice' }))
     await flush()
     expect(api.createPurchaseInvoice).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores a check of the old invoice that answers after the new one was made', async () => {
+    api.getPurchaseQuote.mockResolvedValue(paidQuote)
+    api.createPurchaseInvoice
+      .mockResolvedValueOnce(invoice)
+      .mockResolvedValueOnce({ ...invoice, invoice_id: 'INV2' })
+    let late: (v: unknown) => void = () => {}
+    api.getPaymentStatus
+      .mockReturnValueOnce(new Promise((r) => { late = r })) // INV1, first check: slow
+      .mockResolvedValueOnce({ status: 'expired' }) // INV1, second check
+      .mockResolvedValue({ status: 'pending' }) // INV2
+    await mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Pay Now' }))
+    await flush()
+    await act(async () => { vi.advanceTimersByTime(3100) }) // check 1 starts, hangs
+    await act(async () => { vi.advanceTimersByTime(3000) }) // check 2: expired
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'Get a new invoice' }))
+    await flush()
+    await act(async () => { late({ status: 'expired' }) }) // the stale check 1 lands
+    await flush()
+    expect(screen.queryByText(/expired before it was paid/)).toBeNull()
+    await act(async () => { vi.advanceTimersByTime(3100) })
+    await flush()
+    expect(api.getPaymentStatus).toHaveBeenLastCalledWith('INV2')
   })
 
   it('offers a new invoice when the status check reports it expired', async () => {
