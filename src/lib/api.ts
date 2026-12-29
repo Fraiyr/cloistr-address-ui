@@ -1,3 +1,4 @@
+import { plainError } from './errors';
 import type {
   AvailabilityResponse,
   PurchaseQuoteResponse,
@@ -65,7 +66,7 @@ export class AddressAPI {
     }
     const response = await fetch(url, headers ? { headers } : undefined);
     if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
+      throw new Error(plainError(response.status, await response.json().catch(() => null)));
     }
     return response.json();
   }
@@ -83,7 +84,7 @@ export class AddressAPI {
   async getPricingTiers(): Promise<PricingTiersResponse> {
     const response = await fetch(`${this.baseUrl}/pricing/tiers`);
     if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
+      throw new Error(plainError(response.status, await response.json().catch(() => null)));
     }
     return response.json();
   }
@@ -100,7 +101,7 @@ export class AddressAPI {
     });
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
-      throw new Error(error.error || `API error: ${response.status}`);
+      throw new Error(plainError(response.status, error));
     }
     return response.json();
   }
@@ -117,7 +118,7 @@ export class AddressAPI {
     });
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
-      throw new Error(error.error || `API error: ${response.status}`);
+      throw new Error(plainError(response.status, error));
     }
     return response.json();
   }
@@ -128,7 +129,7 @@ export class AddressAPI {
     const headers = await this.authHeaders(url, 'GET');
     const response = await fetch(url, { headers });
     if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
+      throw new Error(plainError(response.status, await response.json().catch(() => null)));
     }
     return response.json();
   }
@@ -142,7 +143,7 @@ export class AddressAPI {
       return null;
     }
     if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
+      throw new Error(plainError(response.status, await response.json().catch(() => null)));
     }
     return response.json();
   }
@@ -159,7 +160,7 @@ export class AddressAPI {
     });
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
-      throw new Error(error.error || `API error: ${response.status}`);
+      throw new Error(plainError(response.status, error));
     }
     return response.json();
   }
@@ -170,7 +171,7 @@ export class AddressAPI {
     const headers = await this.authHeaders(url, 'GET');
     const response = await fetch(url, { headers });
     if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
+      throw new Error(plainError(response.status, await response.json().catch(() => null)));
     }
     return response.json();
   }
@@ -191,7 +192,7 @@ export class AddressAPI {
       if (response.status === 425 && error.cooldown_ends) {
         throw new Error(`You can transfer this address again after ${String(error.cooldown_ends).slice(0, 10)}.`);
       }
-      throw new Error(error.error || `API error: ${response.status}`);
+      throw new Error(plainError(response.status, error));
     }
   }
 
@@ -199,7 +200,7 @@ export class AddressAPI {
   async getStorageTopups(): Promise<StorageTopup[]> {
     const response = await fetch(`${this.baseUrl}/products/storage`);
     if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
+      throw new Error(plainError(response.status, await response.json().catch(() => null)));
     }
     const body = await response.json();
     return body.products;
@@ -217,7 +218,7 @@ export class AddressAPI {
     });
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
-      throw new Error(error.error || `API error: ${response.status}`);
+      throw new Error(plainError(response.status, error));
     }
     return response.json();
   }
@@ -237,7 +238,7 @@ export class AddressAPI {
     });
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
-      throw new Error(error.error || `API error: ${response.status}`);
+      throw new Error(plainError(response.status, error));
     }
     return response.json();
   }
