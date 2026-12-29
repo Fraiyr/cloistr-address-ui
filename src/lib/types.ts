@@ -21,7 +21,11 @@ export interface PurchaseQuoteResponse {
 }
 
 export interface PurchaseInvoiceResponse {
-  invoice_id: string;
+  // Absent when no payment was needed: the server registered the name at
+  // once (a free name, or one paid in full from credits).
+  invoice_id?: string;
+  payment_method?: string;
+  success?: boolean;
   username: string;
   amount_sats: number;
   credits_applied?: number;
