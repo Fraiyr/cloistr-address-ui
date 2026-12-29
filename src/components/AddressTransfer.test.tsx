@@ -88,13 +88,10 @@ describe('AddressTransfer', () => {
     expect(screen.getByText(/again after 2026-11-20/i)).toBeTruthy()
   })
 
-  it('says the transfer happened and to whom, and clears the form', async () => {
+  it('clears the form after a transfer (the dashboard says what happened)', async () => {
     setup()
     enterKey(nip19.npubEncode(TARGET))
     await confirmAndTransfer()
-    const done = screen.getByRole('status')
-    expect(done.textContent).toContain('alice@cloistr.xyz now belongs to')
-    expect(done.textContent).toContain(nip19.npubEncode(TARGET))
     expect(screen.queryByLabelText(/type alice to confirm/i)).toBeNull()
   })
 

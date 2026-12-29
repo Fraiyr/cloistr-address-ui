@@ -41,7 +41,6 @@ export function AddressTransfer({ address, currentPubkey, onTransfer }: AddressT
   const [typed, setTyped] = useState('')
   const [transferring, setTransferring] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<string | null>(null)
 
   const handleContinue = () => {
     setError(null)
@@ -66,11 +65,9 @@ export function AddressTransfer({ address, currentPubkey, onTransfer }: AddressT
   const handleTransfer = async () => {
     if (!target || typed !== username) return
     setError(null)
-    setDone(null)
     setTransferring(true)
     try {
       await onTransfer(target)
-      setDone(`${address} now belongs to ${nip19.npubEncode(target)}. Its Lightning settings did not carry over; the new owner sets their own.`)
       setTarget(null)
       setTyped('')
       setInput('')
@@ -140,7 +137,6 @@ export function AddressTransfer({ address, currentPubkey, onTransfer }: AddressT
       )}
 
       {error && <div className="error-message">{error}</div>}
-      {done && <div className="success-message" role="status">{done}</div>}
     </div>
   )
 }

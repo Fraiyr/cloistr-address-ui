@@ -56,6 +56,9 @@ export function Register() {
   }, [])
 
   const handleUsernameSelect = (username: string, available: boolean, price?: number) => {
+    // The box closes itself when sign-in works, so closing it must not drop
+    // the chosen name (cloistr-pr on !126); choosing another name does.
+    if (username !== pendingName) setPendingName(null)
     setSelectedUsername(username)
     setIsAvailable(available)
     setPriceSats(price)
@@ -163,10 +166,7 @@ export function Register() {
 
       <LoginModal
         isOpen={showLoginPrompt}
-        onClose={() => {
-          setShowLoginPrompt(false)
-          setPendingName(null)
-        }}
+        onClose={() => setShowLoginPrompt(false)}
         signerUrl={serviceConfig.signerUrl}
       />
     </div>
