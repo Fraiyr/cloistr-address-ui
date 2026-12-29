@@ -5,6 +5,7 @@ import { api } from '../lib/api'
 import { LightningConfig, CreditBalance, RelayHints, AddressTransfer, StorageTopups } from '../components'
 import type { AddressResponse, CreditBalanceResponse } from '../lib/types'
 import { nip05Suffix } from '../lib/config'
+import { nip19 } from 'nostr-tools'
 
 export function Dashboard() {
   const { authState, signer } = useNostrAuth()
@@ -13,6 +14,11 @@ export function Dashboard() {
   const [credits, setCredits] = useState<CreditBalanceResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // The balance failing to load must not hide the address and settings.
+  const [creditsError, setCreditsError] = useState<string | null>(null)
+  // Said by the dashboard, not the transfer box: the reload after a transfer
+  // removes the box along with the address (cloistr-pr on !126).
+  const [transferNotice, setTransferNotice] = useState<string | null>(null)
 
   const loadData = async () => {
     if (!authState.pubkey || !signer) {
@@ -26,13 +32,20 @@ export function Dashboard() {
     try {
       api.setSigner(signer)
 
-      const [addressRes, creditsRes] = await Promise.all([
+      const [addressRes, creditsRes] = await Promise.allSettled([
         api.getMyAddress(),
         api.getCredits(),
       ])
 
-      setAddress(addressRes)
-      setCredits(creditsRes)
+      if (addressRes.status === 'rejected') throw addressRes.reason
+      setAddress(addressRes.value)
+      if (creditsRes.status === 'fulfilled') {
+        setCredits(creditsRes.value)
+        setCreditsError(null)
+      } else {
+        setCredits(null)
+        setCreditsError(creditsRes.reason instanceof Error ? creditsRes.reason.message : 'Please try again later.')
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load data')
     } finally {
@@ -61,7 +74,9 @@ export function Dashboard() {
   const handleTransfer = async (newPubkey: string) => {
     if (!signer) return
     api.setSigner(signer)
+    const moved = address ? `${address.username}@${address.domain}` : 'The address'
     await api.transferAddress(newPubkey)
+    setTransferNotice(`${moved} now belongs to ${nip19.npubEncode(newPubkey)}. Its Lightning settings did not carry over; the new owner sets their own.`)
     await loadData()
   }
 
@@ -92,6 +107,9 @@ export function Dashboard() {
           />
         )}
 
+        {transferNotice && (
+          <div className="success-message" role="status">{transferNotice}</div>
+        )}
         {authState.pubkey && loading && (
             <div className="loading">Loading...</div>
           )}
@@ -131,10 +149,24 @@ export function Dashboard() {
                           badge can be rendered from real data. */}
                     </span>
                   </div>
+                  {(address.addresses?.filter((a) => a.active !== false).length ?? 0) > 1 && (
+                    <>
+                      <h3 id="owned-addresses">Your addresses</h3>
+                      <ul className="owned-addresses" aria-labelledby="owned-addresses">
+                        {address.addresses!.filter((a) => a.active !== false).map((a) => (
+                          <li key={`${a.username}@${a.domain}`} className="owned-address">
+                            <span className="address-value">{a.username}@{a.domain}</span>
+                            {(a.nip05_active ?? a.is_primary) && <span className="address-status active">Main</span>}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="input-hint">Every address here verifies you and can receive payments. The main one is the one apps show first.</p>
+                    </>
+                  )}
                   <div className="address-pubkey">
                     <span className="pubkey-label">Linked to:</span>
                     <code className="pubkey-value">
-                      {address.pubkey.slice(0, 16)}...{address.pubkey.slice(-16)}
+                      {nip19.npubEncode(address.pubkey)}
                     </code>
                   </div>
                 </section>
@@ -146,6 +178,11 @@ export function Dashboard() {
                   />
                 </section>
 
+                {creditsError && (
+                  <section className="credits-section">
+                    <p className="error-message">Your credit balance could not be loaded. {creditsError}</p>
+                  </section>
+                )}
                 {credits && (
                   <section className="credits-section">
                     <CreditBalance
@@ -184,7 +221,7 @@ export function Dashboard() {
               <div className="no-address">
                 <h2>No Address Found</h2>
                 <p>You don&apos;t own {nip05Suffix() ? `a ${nip05Suffix()}` : 'an'} address yet.</p>
-                <a href="/" className="btn btn-primary">
+                <a href="/register" className="btn btn-primary">
                   Get Your Address
                 </a>
               </div>

@@ -45,6 +45,16 @@ export interface AddressResponse {
   // type-checked and then crashed the page at runtime. Keeping it optional is
   // what makes TypeScript enforce the guard at every call site.
   relays?: string[];
+  // Every address this key owns. nip05_active marks the main one.
+  addresses?: OwnedAddress[];
+}
+
+export interface OwnedAddress {
+  username: string;
+  domain: string;
+  is_primary?: boolean;
+  nip05_active?: boolean;
+  active?: boolean;
 }
 
 export interface LightningConfig {

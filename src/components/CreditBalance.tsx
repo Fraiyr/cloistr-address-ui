@@ -6,6 +6,11 @@ interface CreditBalanceProps {
   onWithdraw: (amount: number, address: string) => Promise<void>
 }
 
+// The server refuses every withdrawal until a payout exists
+// (POST /credits/withdraw answers withdrawals_unavailable), so the form is not
+// offered. Turn this on with the payout.
+const WITHDRAWALS_AVAILABLE = false
+
 export function CreditBalance({ balance, onWithdraw }: CreditBalanceProps) {
   const [showWithdraw, setShowWithdraw] = useState(false)
   const [amount, setAmount] = useState('')
@@ -67,11 +72,12 @@ export function CreditBalance({ balance, onWithdraw }: CreditBalanceProps) {
       </div>
 
       <p className="balance-description">
-        Credits are earned when a username you're purchasing gets claimed by someone else before your payment completes.
-        You can withdraw credits to any Lightning Address.
+        Credits come back to you when a name you were paying for goes to someone else first, or when an
+        invoice expires after part of it was paid. You can spend them on addresses. Withdrawals are not
+        available yet.
       </p>
 
-      {balance > 0 && (
+      {WITHDRAWALS_AVAILABLE && balance > 0 && (
         showWithdraw ? (
           <div className="withdraw-form">
             <div className="form-group">

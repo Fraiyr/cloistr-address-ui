@@ -74,11 +74,14 @@ function levenshteinDistance(a: string, b: string): number {
   return matrix[b.length][a.length]
 }
 
+// reached is false when the provider could not be asked at all (network
+// failure or timeout); any HTTP answer, even an error status, counts as
+// reached and as "no match there".
 async function queryNip05Provider(
   domain: string,
   providerName: string,
   searchQuery: string
-): Promise<SearchResult[]> {
+): Promise<{ results: SearchResult[]; reached: boolean }> {
   try {
     // First try exact match
     const exactUrl = `https://${domain}/.well-known/nostr.json?name=${encodeURIComponent(searchQuery)}`
@@ -105,14 +108,13 @@ async function queryNip05Provider(
         }
       }
 
-      return results
+      return { results, reached: true }
     }
+    return { results: [], reached: true }
   } catch (e) {
-    // Silently fail for individual providers
     console.debug(`Failed to query ${domain}:`, e)
+    return { results: [], reached: false }
   }
-
-  return []
 }
 
 export function Lookup() {
@@ -121,6 +123,8 @@ export function Lookup() {
   const [isSearching, setIsSearching] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
   const [selectedResult, setSelectedResult] = useState<SearchResult | null>(null)
+  // Providers that could not be reached in the last search, by name.
+  const [unreached, setUnreached] = useState<string[]>([])
 
   const handleSearch = async () => {
     const query = searchQuery.trim().toLowerCase()
@@ -132,15 +136,17 @@ export function Lookup() {
     setIsSearching(true)
     setHasSearched(true)
     setResults([])
+    setUnreached([])
     setSelectedResult(null)
 
     // Query all providers in parallel
-    const allResults = await Promise.all(
+    const answers = await Promise.all(
       NIP05_PROVIDERS.map(p => queryNip05Provider(p.domain, p.name, cleanQuery))
     )
+    setUnreached(NIP05_PROVIDERS.filter((_, i) => !answers[i].reached).map(p => p.name))
 
     // Flatten and dedupe by pubkey+domain
-    const flatResults = allResults.flat()
+    const flatResults = answers.flatMap(a => a.results)
     const seen = new Set<string>()
     const uniqueResults = flatResults.filter(r => {
       const key = `${r.pubkey}@${r.domain}`
@@ -220,6 +226,11 @@ export function Lookup() {
 
         {hasSearched && (
           <section className="results-section">
+            {!isSearching && unreached.length > 0 && unreached.length < NIP05_PROVIDERS.length && (
+              <p className="search-hint" role="status">
+                Could not reach: {unreached.join(', ')}. They may have a match.
+              </p>
+            )}
             {results.length > 0 ? (
               <>
                 <h2 className="results-title">
@@ -243,7 +254,11 @@ export function Lookup() {
               </>
             ) : (
               <div className="no-results">
-                {!isSearching && (
+                {isSearching ? (
+                  <p>Searching {NIP05_PROVIDERS.length} providers…</p>
+                ) : unreached.length === NIP05_PROVIDERS.length ? (
+                  <p role="alert">Could not reach any provider. Check your connection and try again.</p>
+                ) : (
                   <>
                     <p>No addresses found matching "{searchQuery}"</p>
                     <p className="no-results-hint">

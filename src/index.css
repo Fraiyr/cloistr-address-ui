@@ -1519,3 +1519,15 @@ body {
     width: 100%;
   }
 }
+
+/* Every address a person owns (spec R6.6). */
+.owned-addresses { list-style: none; padding: 0; margin: 8px 0; }
+.owned-address { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; overflow-wrap: anywhere; }
+
+/* Long keys (npubs) inside hints wrap instead of widening the page (card #618:
+   the transfer confirmation pushed the dashboard to ~560 px at 390 px). */
+.input-hint code,
+.success-message {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
