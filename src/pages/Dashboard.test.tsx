@@ -71,4 +71,28 @@ describe('Dashboard', () => {
     await flush()
     expect(screen.getByRole('link', { name: /get your address/i }).getAttribute('href')).toBe('/register')
   })
+
+  it('lists every address the person owns, with the main one marked', async () => {
+    // Ruling 2026-12-29 (spec R6.6): paying for a second name and not
+    // finding it anywhere is a defect.
+    api.getMyAddress.mockResolvedValue({
+      ...ADDRESS,
+      addresses: [
+        { username: 'alicewonder', domain: 'example.test', is_primary: true, nip05_active: true, active: true },
+        { username: 'alicework', domain: 'example.test', is_primary: false, nip05_active: false, active: true },
+      ],
+    })
+    api.getCredits.mockResolvedValue({ balance_sats: 0 })
+    render(<Dashboard />)
+    await flush()
+    const list = screen.getByRole('list', { name: /your addresses/i })
+    expect(list.textContent).toContain('alicewonder@example.test')
+    expect(list.textContent).toContain('alicework@example.test')
+    const items = Array.from(list.querySelectorAll('li'))
+    const main = items.find((li) => li.textContent?.includes('alicewonder@'))
+    const other = items.find((li) => li.textContent?.includes('alicework@'))
+    expect(main?.textContent).toMatch(/main/i)
+    expect(other?.textContent).not.toMatch(/main/i)
+  })
 })
+
