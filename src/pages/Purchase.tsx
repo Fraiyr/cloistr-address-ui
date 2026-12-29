@@ -34,6 +34,9 @@ export function Purchase() {
   // The label of the button that starts a new invoice, when one would help.
   const [retryLabel, setRetryLabel] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  // The countdown ran out. Only the server's status may end the invoice: a
+  // fast local clock must not offer a second payable invoice.
+  const [clockExpired, setClockExpired] = useState(false)
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const loadQuote = async () => {
@@ -62,6 +65,8 @@ export function Purchase() {
 
   const stop = (message: string, retry: string | null) => {
     if (pollTimer.current) clearInterval(pollTimer.current)
+    pollTimer.current = null
+    setClockExpired(false)
     setInvoice(null)
     setPaymentStatus(null)
     setError(message)
@@ -87,6 +92,7 @@ export function Purchase() {
         stop(LIGHTNING_UNAVAILABLE, 'Try again')
         return
       }
+      setClockExpired(false)
       setInvoice(response)
       startPaymentPolling(response.invoice_id)
     } catch (err) {
@@ -102,13 +108,18 @@ export function Purchase() {
   }
 
   const startPaymentPolling = (invoiceId: string) => {
-    pollTimer.current = setInterval(async () => {
+    if (pollTimer.current) clearInterval(pollTimer.current)
+    const timer = setInterval(async () => {
       try {
         const status = await api.getPaymentStatus(invoiceId)
+        // A check of an earlier invoice that answers after a new one was
+        // made must not touch the new one.
+        if (pollTimer.current !== timer) return
         setPaymentStatus(status.status)
 
         if (status.status === 'completed') {
-          if (pollTimer.current) clearInterval(pollTimer.current)
+          clearInterval(timer)
+          pollTimer.current = null
           navigate(`/success/${params.username}`)
         } else if (status.status === 'expired') {
           stop(INVOICE_EXPIRED, 'Get a new invoice')
@@ -120,9 +131,10 @@ export function Purchase() {
         console.error('Failed to check payment status:', err)
       }
     }, 3000)
+    pollTimer.current = timer
   }
 
-  const handleExpired = () => stop(INVOICE_EXPIRED, 'Get a new invoice')
+  const handleExpired = () => setClockExpired(true)
 
   useEffect(() => {
     loadQuote()
@@ -222,6 +234,9 @@ export function Purchase() {
                     expiresAt={invoice.expires_at}
                     onExpired={handleExpired}
                   />
+                  {clockExpired && (
+                    <p className="payment-status">This invoice's time is up. Checking whether it was paid…</p>
+                  )}
                   {paymentStatus && (
                     <p className="payment-status">{STATUS_WORDS[paymentStatus] ?? paymentStatus}</p>
                   )}
