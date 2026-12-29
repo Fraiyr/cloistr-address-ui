@@ -68,6 +68,9 @@ export function AddressTransfer({ address, currentPubkey, onTransfer }: AddressT
     setTransferring(true)
     try {
       await onTransfer(target)
+      setTarget(null)
+      setTyped('')
+      setInput('')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Transfer failed')
     } finally {

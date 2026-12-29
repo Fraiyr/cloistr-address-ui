@@ -87,4 +87,19 @@ describe('AddressTransfer', () => {
     await confirmAndTransfer()
     expect(screen.getByText(/again after 2026-11-20/i)).toBeTruthy()
   })
+
+  it('clears the form after a transfer (the dashboard says what happened)', async () => {
+    setup()
+    enterKey(nip19.npubEncode(TARGET))
+    await confirmAndTransfer()
+    expect(screen.queryByLabelText(/type alice to confirm/i)).toBeNull()
+  })
+
+  it('says nothing was transferred when the server refuses', async () => {
+    setup(vi.fn().mockRejectedValue(new Error('Too soon')))
+    enterKey(nip19.npubEncode(TARGET))
+    await confirmAndTransfer()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
 })
+

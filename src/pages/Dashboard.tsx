@@ -16,6 +16,9 @@ export function Dashboard() {
   const [error, setError] = useState<string | null>(null)
   // The balance failing to load must not hide the address and settings.
   const [creditsError, setCreditsError] = useState<string | null>(null)
+  // Said by the dashboard, not the transfer box: the reload after a transfer
+  // removes the box along with the address (cloistr-pr on !126).
+  const [transferNotice, setTransferNotice] = useState<string | null>(null)
 
   const loadData = async () => {
     if (!authState.pubkey || !signer) {
@@ -71,7 +74,9 @@ export function Dashboard() {
   const handleTransfer = async (newPubkey: string) => {
     if (!signer) return
     api.setSigner(signer)
+    const moved = address ? `${address.username}@${address.domain}` : 'The address'
     await api.transferAddress(newPubkey)
+    setTransferNotice(`${moved} now belongs to ${nip19.npubEncode(newPubkey)}. Its Lightning settings did not carry over; the new owner sets their own.`)
     await loadData()
   }
 
@@ -102,6 +107,9 @@ export function Dashboard() {
           />
         )}
 
+        {transferNotice && (
+          <div className="success-message" role="status">{transferNotice}</div>
+        )}
         {authState.pubkey && loading && (
             <div className="loading">Loading...</div>
           )}
