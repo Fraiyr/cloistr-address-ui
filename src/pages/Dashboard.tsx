@@ -141,6 +141,20 @@ export function Dashboard() {
                           badge can be rendered from real data. */}
                     </span>
                   </div>
+                  {(address.addresses?.filter((a) => a.active !== false).length ?? 0) > 1 && (
+                    <>
+                      <h3 id="owned-addresses">Your addresses</h3>
+                      <ul className="owned-addresses" aria-labelledby="owned-addresses">
+                        {address.addresses!.filter((a) => a.active !== false).map((a) => (
+                          <li key={`${a.username}@${a.domain}`} className="owned-address">
+                            <span className="address-value">{a.username}@{a.domain}</span>
+                            {(a.nip05_active ?? a.is_primary) && <span className="address-status active">Main</span>}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="input-hint">Every address here verifies you and can receive payments. The main one is the one apps show first.</p>
+                    </>
+                  )}
                   <div className="address-pubkey">
                     <span className="pubkey-label">Linked to:</span>
                     <code className="pubkey-value">
