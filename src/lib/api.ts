@@ -123,7 +123,7 @@ export class AddressAPI {
   }
 
   // Authenticated - get payment status
-  async getPaymentStatus(invoiceId: string): Promise<{ status: string; username?: string }> {
+  async getPaymentStatus(invoiceId: string): Promise<{ status: string; username?: string; reason?: string }> {
     const url = `${this.baseUrl}/purchase/status/${invoiceId}`;
     const headers = await this.authHeaders(url, 'GET');
     const response = await fetch(url, { headers });

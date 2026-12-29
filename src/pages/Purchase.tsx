@@ -5,8 +5,20 @@ import { LoginPrompt } from '@cloistr/ui/components'
 import { api } from '../lib/api'
 import { PaymentQR } from '../components'
 import type { PurchaseQuoteResponse, PurchaseInvoiceResponse } from '../lib/types'
-import { formatPrice } from '../lib/pricing'
+import { formatPrice, formatTier } from '../lib/pricing'
 import { nip05Address } from '../lib/config'
+
+// What the buyer reads, in place of server ids and raw errors.
+const LIGHTNING_UNAVAILABLE =
+  'Lightning payments are not available right now. Nothing was charged. Please try again in a few minutes.'
+const INVOICE_EXPIRED = 'This invoice expired before it was paid. Nothing was charged.'
+const PAYMENT_FAILED = 'The payment did not complete. Nothing was registered.'
+const NAME_TAKEN =
+  'This name was claimed by someone else first. What you paid has been added to your credit, and you can spend it on another name.'
+const STATUS_WORDS: Record<string, string> = {
+  pending: 'Waiting for payment…',
+  processing: 'Payment received, registering your name…',
+}
 
 export function Purchase() {
   const params = useParams<{ username: string }>()
@@ -19,6 +31,12 @@ export function Purchase() {
   const [error, setError] = useState<string | null>(null)
   const [useCredits, setUseCredits] = useState(true)
   const [paymentStatus, setPaymentStatus] = useState<string | null>(null)
+  // The label of the button that starts a new invoice, when one would help.
+  const [retryLabel, setRetryLabel] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  // The countdown ran out. Only the server's status may end the invoice: a
+  // fast local clock must not offer a second payable invoice.
+  const [clockExpired, setClockExpired] = useState(false)
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const loadQuote = async () => {
@@ -45,49 +63,78 @@ export function Purchase() {
     }
   }
 
-  const createInvoice = async () => {
-    if (!signer) return
+  const stop = (message: string, retry: string | null) => {
+    if (pollTimer.current) clearInterval(pollTimer.current)
+    pollTimer.current = null
+    setClockExpired(false)
+    setInvoice(null)
+    setPaymentStatus(null)
+    setError(message)
+    setRetryLabel(retry)
+  }
 
-    setLoading(true)
+  const createInvoice = async () => {
+    if (!signer || creating) return
+
+    setCreating(true)
     setError(null)
+    setRetryLabel(null)
 
     try {
       api.setSigner(signer)
       const response = await api.createPurchaseInvoice(params.username!, useCredits)
+      if (!response.invoice_id) {
+        // No payment was needed: the name is already registered.
+        navigate(`/success/${params.username}`)
+        return
+      }
+      if (!response.payment_request) {
+        stop(LIGHTNING_UNAVAILABLE, 'Try again')
+        return
+      }
+      setClockExpired(false)
       setInvoice(response)
       startPaymentPolling(response.invoice_id)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create invoice')
+      const message = err instanceof Error ? err.message : ''
+      if (/lightning is temporarily unavailable/i.test(message)) {
+        stop(LIGHTNING_UNAVAILABLE, 'Try again')
+      } else {
+        stop(message || 'Could not create an invoice. Nothing was charged.', 'Try again')
+      }
     } finally {
-      setLoading(false)
+      setCreating(false)
     }
   }
 
   const startPaymentPolling = (invoiceId: string) => {
-    pollTimer.current = setInterval(async () => {
+    if (pollTimer.current) clearInterval(pollTimer.current)
+    const timer = setInterval(async () => {
       try {
         const status = await api.getPaymentStatus(invoiceId)
+        // A check of an earlier invoice that answers after a new one was
+        // made must not touch the new one.
+        if (pollTimer.current !== timer) return
         setPaymentStatus(status.status)
 
         if (status.status === 'completed') {
-          if (pollTimer.current) clearInterval(pollTimer.current)
+          clearInterval(timer)
+          pollTimer.current = null
           navigate(`/success/${params.username}`)
-        } else if (status.status === 'failed' || status.status === 'expired') {
-          if (pollTimer.current) clearInterval(pollTimer.current)
-          setError('Payment failed or expired. Please try again.')
-          setInvoice(null)
+        } else if (status.status === 'expired') {
+          stop(INVOICE_EXPIRED, 'Get a new invoice')
+        } else if (status.status === 'failed') {
+          if (status.reason === 'name_taken') stop(NAME_TAKEN, null)
+          else stop(PAYMENT_FAILED, 'Get a new invoice')
         }
       } catch (err) {
         console.error('Failed to check payment status:', err)
       }
     }, 3000)
+    pollTimer.current = timer
   }
 
-  const handleExpired = () => {
-    if (pollTimer.current) clearInterval(pollTimer.current)
-    setInvoice(null)
-    setError('Invoice expired. Click "Pay Now" to create a new one.')
-  }
+  const handleExpired = () => setClockExpired(true)
 
   useEffect(() => {
     loadQuote()
@@ -122,6 +169,11 @@ export function Purchase() {
           {authState.pubkey && error && !invoice && (
             <>
               <div className="error-message">{error}</div>
+              {retryLabel && quote?.available && (
+                <button className="btn btn-primary" onClick={createInvoice} disabled={creating}>
+                  {creating ? 'Creating your invoice…' : retryLabel}
+                </button>
+              )}
               <button className="btn btn-secondary" onClick={() => navigate('/')}>
                 Back to Home
               </button>
@@ -136,7 +188,7 @@ export function Purchase() {
               </div>
               <div className="quote-row">
                 <span>Tier</span>
-                <span className="quote-value tier-badge">{quote.tier}</span>
+                <span className="quote-value tier-badge">{formatTier(quote.tier ?? '')}</span>
               </div>
               <div className="quote-row">
                 <span>Base Price</span>
@@ -165,9 +217,9 @@ export function Purchase() {
               <button
                 className="btn btn-primary btn-large"
                 onClick={createInvoice}
-                disabled={loading}
+                disabled={loading || creating}
               >
-                {effectivePrice() > 0 ? 'Pay Now' : 'Claim Free'}
+                {creating ? 'Creating your invoice…' : effectivePrice() > 0 ? 'Pay Now' : 'Claim Free'}
               </button>
             </div>
           )}
@@ -182,8 +234,11 @@ export function Purchase() {
                     expiresAt={invoice.expires_at}
                     onExpired={handleExpired}
                   />
+                  {clockExpired && (
+                    <p className="payment-status">This invoice's time is up. Checking whether it was paid…</p>
+                  )}
                   {paymentStatus && (
-                    <p className="payment-status">Status: {paymentStatus}</p>
+                    <p className="payment-status">{STATUS_WORDS[paymentStatus] ?? paymentStatus}</p>
                   )}
                 </>
               ) : (
