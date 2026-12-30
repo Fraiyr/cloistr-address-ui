@@ -16,6 +16,16 @@ import { createNip98Header } from './nip98';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api/v1';
 
+// fetch, with a dropped connection said in words: the browser's own message is
+// "Failed to fetch".
+async function send(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error('Me could not be reached. Check your connection and try again.');
+  }
+}
+
 export class AddressAPI {
   private baseUrl: string;
   private signer: Signer | null = null;
@@ -64,7 +74,7 @@ export class AddressAPI {
         // Not signed in, or the signer is unreachable. Anonymous is correct here.
       }
     }
-    const response = await fetch(url, headers ? { headers } : undefined);
+    const response = await send(url, headers ? { headers } : undefined);
     if (!response.ok) {
       throw new Error(plainError(response.status, await response.json().catch(() => null)));
     }
@@ -82,7 +92,7 @@ export class AddressAPI {
   // before anyone has signed in. The caller-SPECIFIC price still comes from
   // checkAvailability, which is auth-aware.
   async getPricingTiers(): Promise<PricingTiersResponse> {
-    const response = await fetch(`${this.baseUrl}/pricing/tiers`);
+    const response = await send(`${this.baseUrl}/pricing/tiers`);
     if (!response.ok) {
       throw new Error(plainError(response.status, await response.json().catch(() => null)));
     }
@@ -94,7 +104,7 @@ export class AddressAPI {
     const url = `${this.baseUrl}/purchase/quote`;
     const body = JSON.stringify({ username });
     const headers = await this.authHeaders(url, 'POST', body);
-    const response = await fetch(url, {
+    const response = await send(url, {
       method: 'POST',
       headers,
       body,
@@ -111,7 +121,7 @@ export class AddressAPI {
     const url = `${this.baseUrl}/purchase/invoice`;
     const body = JSON.stringify({ username, use_credits: useCredits });
     const headers = await this.authHeaders(url, 'POST', body);
-    const response = await fetch(url, {
+    const response = await send(url, {
       method: 'POST',
       headers,
       body,
@@ -127,7 +137,7 @@ export class AddressAPI {
   async getPaymentStatus(invoiceId: string): Promise<{ status: string; username?: string; reason?: string }> {
     const url = `${this.baseUrl}/purchase/status/${invoiceId}`;
     const headers = await this.authHeaders(url, 'GET');
-    const response = await fetch(url, { headers });
+    const response = await send(url, { headers });
     if (!response.ok) {
       throw new Error(plainError(response.status, await response.json().catch(() => null)));
     }
@@ -138,7 +148,7 @@ export class AddressAPI {
   async getMyAddress(): Promise<AddressResponse | null> {
     const url = `${this.baseUrl}/addresses/me`;
     const headers = await this.authHeaders(url, 'GET');
-    const response = await fetch(url, { headers });
+    const response = await send(url, { headers });
     if (response.status === 404) {
       return null;
     }
@@ -153,7 +163,7 @@ export class AddressAPI {
     const url = `${this.baseUrl}/addresses/lightning`;
     const body = JSON.stringify(config);
     const headers = await this.authHeaders(url, 'PUT', body);
-    const response = await fetch(url, {
+    const response = await send(url, {
       method: 'PUT',
       headers,
       body,
@@ -169,7 +179,7 @@ export class AddressAPI {
   async getCredits(): Promise<CreditBalanceResponse> {
     const url = `${this.baseUrl}/credits`;
     const headers = await this.authHeaders(url, 'GET');
-    const response = await fetch(url, { headers });
+    const response = await send(url, { headers });
     if (!response.ok) {
       throw new Error(plainError(response.status, await response.json().catch(() => null)));
     }
@@ -182,7 +192,7 @@ export class AddressAPI {
     const url = `${this.baseUrl}/addresses/transfer`;
     const body = JSON.stringify({ new_pubkey: newPubkey });
     const headers = await this.authHeaders(url, 'POST', body);
-    const response = await fetch(url, {
+    const response = await send(url, {
       method: 'POST',
       headers,
       body,
@@ -198,7 +208,7 @@ export class AddressAPI {
 
   // Public - storage top-ups on sale, from the catalog
   async getStorageTopups(): Promise<StorageTopup[]> {
-    const response = await fetch(`${this.baseUrl}/products/storage`);
+    const response = await send(`${this.baseUrl}/products/storage`);
     if (!response.ok) {
       throw new Error(plainError(response.status, await response.json().catch(() => null)));
     }
@@ -211,7 +221,7 @@ export class AddressAPI {
     const url = `${this.baseUrl}/purchase/product`;
     const body = JSON.stringify({ product_id: productId });
     const headers = await this.authHeaders(url, 'POST', body);
-    const response = await fetch(url, {
+    const response = await send(url, {
       method: 'POST',
       headers,
       body,
@@ -231,7 +241,7 @@ export class AddressAPI {
       lightning_address: lightningAddress,
     });
     const headers = await this.authHeaders(url, 'POST', body);
-    const response = await fetch(url, {
+    const response = await send(url, {
       method: 'POST',
       headers,
       body,
