@@ -49,6 +49,15 @@ describe('Lookup', () => {
     expect(screen.getByText(/could not reach: primal/i)).toBeTruthy()
   })
 
+  it('counts a provider that answers "unavailable" as not reached, but a 404 as no match', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) =>
+      url.includes('example.test') ? Promise.resolve(new Response('{}', { status: 503 }))
+        : url.includes('primal.net') ? Promise.resolve(new Response('', { status: 404 })) : empty()))
+    render(<Lookup />)
+    await search()
+    expect(screen.getByText(/could not reach: cloistr\./i)).toBeTruthy()
+  })
+
   it('says only "no match" when every provider answered', async () => {
     vi.stubGlobal('fetch', vi.fn(empty))
     render(<Lookup />)
