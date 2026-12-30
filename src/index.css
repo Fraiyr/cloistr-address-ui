@@ -1524,10 +1524,11 @@ body {
 .owned-addresses { list-style: none; padding: 0; margin: 8px 0; }
 .owned-address { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; overflow-wrap: anywhere; }
 
-/* Long keys (npubs) inside hints wrap instead of widening the page (card #618:
-   the transfer confirmation pushed the dashboard to ~560 px at 390 px). */
+/* Long keys (npubs) wrap instead of widening the page (card #618: one pushed
+   the dashboard to ~580 px at 390 px). overflow-wrap alone, so ordinary words
+   in the same text are not split. */
 .input-hint code,
+.pubkey-value,
 .success-message {
   overflow-wrap: anywhere;
-  word-break: break-all;
 }
