@@ -5,9 +5,10 @@
 //
 // Signs in with a stand-in browser extension and answers the API here, so it
 // needs no account and no backend.
+const http = require('http');
 const { chromium } = require('playwright');
 
-const URL_ = process.env.SMOKE_URL || 'http://appundertest:8080';
+const APP = new URL(process.env.SMOKE_URL || 'http://appundertest:8080');
 const WIDTH = 390;
 const ME = 'f2c892ea1bb515df1871053b32211a074861be6e47f7ad4ce236832fb481d88e';
 const OTHER = '489601ed5e4a0c1dab46890e53eb63daba95bb21b7fffa9e214bd72f4ed90a46';
@@ -26,7 +27,20 @@ const ANSWERS = {
   'POST /purchase/invoice': { invoice_id: 'inv1', username: 'averylongusernameindeed', amount_sats: 1000, payment_request: 'lnbc10u1' + 'p4ngd3app52kwaz3ca545d'.repeat(12), expires_at: new Date(Date.now() + 3600e3).toISOString() },
 };
 
+// CI serves the image over plain http on another host. Browsers withhold
+// crypto.subtle there, and the app signs request bodies with it, so a transfer
+// fails as it never would on a real (https) site. A local address counts as
+// secure, so the browser reaches the app through this relay.
+const relay = http.createServer((req, res) => {
+  req.pipe(http.request({ hostname: APP.hostname, port: APP.port || 80, path: req.url, method: req.method, headers: { ...req.headers, host: APP.host } }, (r) => {
+    res.writeHead(r.statusCode, r.headers);
+    r.pipe(res);
+  }).on('error', (e) => res.writeHead(502).end(e.message)));
+});
+
 (async () => {
+  await new Promise((up) => relay.listen(0, '127.0.0.1', up));
+  const URL_ = `http://127.0.0.1:${relay.address().port}`;
   const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] });
   const wide = [];
   let page;
@@ -91,9 +105,14 @@ const ANSWERS = {
     console.log(`[width] PASS: every page fits ${WIDTH} px`);
   } catch (err) {
     console.error(`[width] FAIL: ${err.message}`);
-    if (page) console.error(`[width] on screen: ${(await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 500)}`);
+    if (page) {
+      console.error(`[width] errors shown: ${(await page.locator('.error-message').allInnerTexts().catch(() => [])).join(' | ') || 'none'}`);
+      console.error(`[width] on screen: ${(await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 500)}`);
+    }
     process.exitCode = 1;
   } finally {
     await browser.close();
+    relay.close();
+    relay.closeAllConnections();
   }
 })();
