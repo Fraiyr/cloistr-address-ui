@@ -74,9 +74,9 @@ function levenshteinDistance(a: string, b: string): number {
   return matrix[b.length][a.length]
 }
 
-// reached is false when the provider could not be asked at all (network
-// failure or timeout); any HTTP answer, even an error status, counts as
-// reached and as "no match there".
+// reached is false when the provider could not say: network failure, timeout,
+// or a 5xx (Me answers 503 when it cannot check a name). Any other HTTP answer
+// counts as reached, and an error status as "no match there".
 async function queryNip05Provider(
   domain: string,
   providerName: string,
@@ -110,7 +110,7 @@ async function queryNip05Provider(
 
       return { results, reached: true }
     }
-    return { results: [], reached: true }
+    return { results: [], reached: exactResponse.status < 500 }
   } catch (e) {
     console.debug(`Failed to query ${domain}:`, e)
     return { results: [], reached: false }
