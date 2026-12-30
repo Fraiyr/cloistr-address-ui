@@ -103,3 +103,5 @@ smoke-test:
     - node /tmp/smoke.js
     - node scripts/smoke-config-check.cjs
     - node scripts/version-json-check.cjs
+    # Every page fits a phone (spec me-core R10.1).
+    - node scripts/phone-width-check.cjs
