@@ -96,6 +96,14 @@ const relay = http.createServer((req, res) => {
 
     await go(`/purchase/${address.username}`);
     await check('/purchase', 'Total');
+    // Each value sits on its own row, right of its label. The tier once floated
+    // to the top of the card in white, on the page but not to be seen.
+    const loose = await page.locator('.quote-row').evaluateAll((rows) => rows.filter((row) => {
+      const [label, value] = [...row.children].map((e) => e.getBoundingClientRect());
+      const box = row.getBoundingClientRect();
+      return value.top < box.top || value.bottom > box.bottom || value.left < label.right + 8;
+    }).map((row) => row.innerText.replace(/\s+/g, ' ')));
+    if (loose.length) throw new Error(`/purchase values off their row or touching the label: ${loose.join('; ')}`);
     await page.getByRole('button', { name: /pay now/i }).click();
     await check('/purchase with an invoice', /Expires in/);
     await go(`/success/${address.username}`);
