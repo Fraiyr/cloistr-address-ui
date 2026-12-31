@@ -7,7 +7,15 @@ import type { AddressResponse, CreditBalanceResponse } from '../lib/types'
 import { nip05Suffix } from '../lib/config'
 import { nip19 } from 'nostr-tools'
 
+// Starts afresh for each person. The page can stay open while they sign out in
+// another app and someone else signs in; nothing loaded for the first, nor an
+// answer still on its way, may show for the second.
 export function Dashboard() {
+  const { authState } = useNostrAuth()
+  return <DashboardOf key={authState.pubkey ?? ''} />
+}
+
+function DashboardOf() {
   const { authState, signer } = useNostrAuth()
 
   const [address, setAddress] = useState<AddressResponse | null>(null)

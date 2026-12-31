@@ -87,6 +87,7 @@ async function signOutInAnotherApp() {
     document.cookie = `cloistr_auth_${name}=; domain=.cloistr.xyz; path=/; max-age=0`
   }
   await pass(6000) // no focus, no reload: an open page looks every five seconds
+  await pass(500) // the page redraws when the wait above ends; let it settle
   expect(who()).toBe('nobody')
 }
 

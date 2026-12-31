@@ -20,7 +20,14 @@ const STATUS_WORDS: Record<string, string> = {
   processing: 'Payment received, registering your name…',
 }
 
+// Starts afresh for each person: an invoice buys the name for whoever asked for
+// it, so it must not stay for the next one to pay.
 export function Purchase() {
+  const { authState } = useNostrAuth()
+  return <PurchaseBy key={authState.pubkey ?? ''} />
+}
+
+function PurchaseBy() {
   const params = useParams<{ username: string }>()
   const navigate = useNavigate()
   const { authState, signer } = useNostrAuth()
@@ -38,6 +45,8 @@ export function Purchase() {
   // fast local clock must not offer a second payable invoice.
   const [clockExpired, setClockExpired] = useState(false)
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null)
+  // The person left or signed out: an answer still on its way does nothing.
+  const gone = useRef(false)
 
   const loadQuote = async () => {
     if (!authState.pubkey || !signer) {
@@ -83,6 +92,7 @@ export function Purchase() {
     try {
       api.setSigner(signer)
       const response = await api.createPurchaseInvoice(params.username!, useCredits)
+      if (gone.current) return
       if (!response.invoice_id) {
         // No payment was needed: the name is already registered.
         navigate(`/success/${params.username}`)
@@ -137,9 +147,12 @@ export function Purchase() {
   const handleExpired = () => setClockExpired(true)
 
   useEffect(() => {
+    gone.current = false
     loadQuote()
     return () => {
+      gone.current = true
       if (pollTimer.current) clearInterval(pollTimer.current)
+      pollTimer.current = null
     }
   }, [authState.pubkey])
 
