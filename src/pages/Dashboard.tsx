@@ -82,6 +82,7 @@ function DashboardOf() {
   const handleTransfer = async (newPubkey: string) => {
     if (!signer) return
     api.setSigner(signer)
+    setTransferNotice(null)
     const moved = address ? `${address.username}@${address.domain}` : 'The address'
     await api.transferAddress(newPubkey)
     setTransferNotice(`${moved} now belongs to ${nip19.npubEncode(newPubkey)}. Its Lightning settings did not carry over; the new owner sets their own.`)
