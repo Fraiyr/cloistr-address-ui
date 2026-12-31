@@ -64,4 +64,25 @@ describe('Dashboard transfer', () => {
     expect(done.textContent).toContain('alicewonder@example.test now belongs to')
     expect(done.textContent).toContain(nip19.npubEncode(TARGET))
   })
+
+  it('drops that message when the next transfer is refused: it would read as if that one had worked', async () => {
+    const own = (username: string) => ({ username, domain: 'example.test', pubkey: ME, active: true })
+    api.getMyAddress.mockReset().mockResolvedValueOnce(own('alicewonder')).mockResolvedValue(own('secondname'))
+    api.getCredits.mockResolvedValue({ balance_sats: 0 })
+    api.transferAddress.mockReset().mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('You can transfer this address again after 2027-01-06.'))
+    const transfer = async (name: string) => {
+      fireEvent.change(screen.getByLabelText(/new owner/i), { target: { value: nip19.npubEncode(TARGET) } })
+      fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+      fireEvent.change(screen.getByLabelText(new RegExp(`type ${name} to confirm`, 'i')), { target: { value: name } })
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^transfer/i })) })
+      await flush()
+    }
+    render(<Dashboard />)
+    await flush()
+    await transfer('alicewonder')
+    expect(screen.getByText(/now belongs to/)).toBeTruthy()
+    await transfer('secondname')
+    expect(screen.getByText(/again after 2027-01-06/)).toBeTruthy()
+    expect(screen.queryByText(/now belongs to/)).toBeNull()
+  })
 })
