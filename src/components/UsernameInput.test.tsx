@@ -16,7 +16,7 @@ vi.hoisted(() => {
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 
 vi.mock('@cloistr/ui/auth', () => ({
-  useNostrAuth: () => ({ signer: null }),
+  useNostrAuth: () => ({ authState: { pubkey: null }, signer: null }),
 }))
 
 const checkAvailability = vi.fn()

@@ -7,7 +7,15 @@ import type { AddressResponse, CreditBalanceResponse } from '../lib/types'
 import { nip05Suffix } from '../lib/config'
 import { nip19 } from 'nostr-tools'
 
+// Starts afresh for each person. The page can stay open while they sign out in
+// another app and someone else signs in; nothing loaded for the first, nor an
+// answer still on its way, may show for the second.
 export function Dashboard() {
+  const { authState } = useNostrAuth()
+  return <DashboardOf key={authState.pubkey ?? ''} />
+}
+
+function DashboardOf() {
   const { authState, signer } = useNostrAuth()
 
   const [address, setAddress] = useState<AddressResponse | null>(null)
@@ -74,6 +82,7 @@ export function Dashboard() {
   const handleTransfer = async (newPubkey: string) => {
     if (!signer) return
     api.setSigner(signer)
+    setTransferNotice(null)
     const moved = address ? `${address.username}@${address.domain}` : 'The address'
     await api.transferAddress(newPubkey)
     setTransferNotice(`${moved} now belongs to ${nip19.npubEncode(newPubkey)}. Its Lightning settings did not carry over; the new owner sets their own.`)

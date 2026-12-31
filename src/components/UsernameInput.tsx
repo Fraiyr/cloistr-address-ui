@@ -18,17 +18,17 @@ export function UsernameInput({ onSelect, disabled }: UsernameInputProps) {
   // an account is free, later ones are not. Without a signer the check is
   // anonymous and a signed-in user with an existing address is quoted "Free"
   // for their second name, then charged at the purchase screen.
-  const { signer } = useNostrAuth()
+  const { authState, signer } = useNostrAuth()
   const [username, setUsername] = useState('')
   const [checking, setChecking] = useState(false)
   const [result, setResult] = useState<AvailabilityResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // The value currently in the field, so a slow answer for an older value
-  // cannot report that older name as selected.
-  const latest = useRef('')
+  // Counts the checks, so a slow answer for an older value, or for the person
+  // signed in before, cannot report its name and price as the current ones.
+  const latest = useRef(0)
 
-  const checkAvailability = async (name: string) => {
+  const checkAvailability = async (name: string, check: number) => {
     // Best-effort: api.checkAvailability falls back to an anonymous check if
     // this is null or signing fails, which is right for a visitor mid-signup.
     api.setSigner(signer ?? null)
@@ -44,15 +44,15 @@ export function UsernameInput({ onSelect, disabled }: UsernameInputProps) {
 
     try {
       const response = await api.checkAvailability(name.toLowerCase())
-      if (latest.current !== name) return
+      if (latest.current !== check) return
       setResult(response)
       onSelect?.(name.toLowerCase(), response.available, response.price_sats)
     } catch (err) {
-      if (latest.current !== name) return
+      if (latest.current !== check) return
       setError('Failed to check availability')
       setResult(null)
     } finally {
-      if (latest.current === name) setChecking(false)
+      if (latest.current === check) setChecking(false)
     }
   }
 
@@ -73,7 +73,7 @@ export function UsernameInput({ onSelect, disabled }: UsernameInputProps) {
     // Reset state, and withdraw the last name reported to the parent: Register
     // offers to buy whatever onSelect last called available, so until this
     // value has its own answer, nothing is available.
-    latest.current = normalized
+    const check = ++latest.current
     setResult(null)
     setError(null)
     setChecking(false)
@@ -87,10 +87,18 @@ export function UsernameInput({ onSelect, disabled }: UsernameInputProps) {
     // Debounce the API call
     if (normalized.length >= 2) {
       debounceTimer.current = setTimeout(() => {
-        checkAvailability(normalized)
+        checkAvailability(normalized, check)
       }, 300)
     }
   }
+
+  // The person changed: ask again for the name in the field, as them.
+  const askedAs = useRef(authState.pubkey)
+  useEffect(() => {
+    if (askedAs.current === authState.pubkey) return
+    askedAs.current = authState.pubkey
+    if (username) handleInput(username)
+  }, [authState.pubkey])
 
   useEffect(() => {
     return () => {
