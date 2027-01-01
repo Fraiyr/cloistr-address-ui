@@ -58,7 +58,7 @@ describe('signed out (R2.5)', () => {
   beforeEach(() => { auth.value = signedOut })
 
   it('the dashboard asks the visitor to sign in, and nothing else', async () => {
-    render(<Dashboard />)
+    render(<MemoryRouter><Dashboard /></MemoryRouter>)
     await flush()
     expect(screen.getByText('Please sign in to view your dashboard.')).toBeTruthy()
     expect(screen.queryByText('No Address Found')).toBeNull()
@@ -81,7 +81,7 @@ describe('the dashboard, signed in (R6.1)', () => {
   it('says it is loading, then shows the address', async () => {
     let answer!: (a: unknown) => void
     api.getMyAddress.mockReturnValue(new Promise((r) => { answer = r }))
-    render(<Dashboard />)
+    render(<MemoryRouter><Dashboard /></MemoryRouter>)
     await flush()
     expect(screen.getByText('Loading...')).toBeTruthy()
     expect(screen.queryByText('No Address Found')).toBeNull()
@@ -93,14 +93,14 @@ describe('the dashboard, signed in (R6.1)', () => {
 
   it('says so when there is no address', async () => {
     api.getMyAddress.mockResolvedValue(null)
-    render(<Dashboard />)
+    render(<MemoryRouter><Dashboard /></MemoryRouter>)
     await flush()
     expect(screen.getByText('No Address Found')).toBeTruthy()
   })
 
   it('shows a failure in words, not as a missing address, and Retry loads it', async () => {
     api.getMyAddress.mockRejectedValueOnce(new Error('Me could not be reached just now.'))
-    render(<Dashboard />)
+    render(<MemoryRouter><Dashboard /></MemoryRouter>)
     await flush()
     expect(screen.getByText('Me could not be reached just now.')).toBeTruthy()
     expect(screen.queryByText('No Address Found')).toBeNull()

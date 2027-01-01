@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useNostrAuth } from '@cloistr/ui/auth'
 import { LoginModal } from '@cloistr/ui/components'
 import { UsernameInput } from '../components'
@@ -89,7 +89,7 @@ export function Register() {
 
         {authState.pubkey && (
           <section className="welcome-back">
-            <p>You are signed in. <a href="/dashboard">Go to your dashboard</a> to manage your addresses.</p>
+            <p>You are signed in. <Link to="/dashboard">Go to your dashboard</Link> to manage your addresses.</p>
           </section>
         )}
 
@@ -125,8 +125,8 @@ export function Register() {
             <p>Receive Bitcoin payments at your address, passed straight to your own wallet. We never hold your funds.</p>
           </div>
           <div className="feature">
-            <h3>Future Email</h3>
-            <p>Coming soon: Nostr-native email with end-to-end encryption.</p>
+            <h3>Get mail</h3>
+            <p>Your address is a mail address too. Read and write in Cloistr Mail.</p>
           </div>
         </section>
 

@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { nip05Address } from '../lib/config'
 
 export function Success() {
@@ -32,12 +32,12 @@ export function Success() {
         </div>
 
         <div className="success-actions">
-          <a href="/dashboard" className="btn btn-primary">
+          <Link to="/dashboard" className="btn btn-primary">
             Configure Lightning
-          </a>
-          <a href="/" className="btn btn-secondary">
+          </Link>
+          <Link to="/" className="btn btn-secondary">
             Back to Home
-          </a>
+          </Link>
         </div>
 
         <div className="nip05-instructions">
