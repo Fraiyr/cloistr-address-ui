@@ -3,27 +3,25 @@ FROM node:22.23.3-alpine AS builder
 
 WORKDIR /app
 
-# Copy package files
-COPY package.json package-lock.json ./
-
-# Install dependencies
-RUN npm ci
-
 # Copy source
 COPY . .
 
 # Build identity for /version.json (@cloistr/vite-config buildVersionPlugin).
 # The kaniko template passes the CI_* values as build-args. CI=true makes the
 # build refuse to finish when it cannot name its commit, as a CI job would;
-# declared after the install because it also changes how npm installs.
+# it also changes how npm installs, so the install below runs without it.
 # A local `docker build` without them: pass --build-arg CI= to build anyway.
 ARG CI=true
 ARG CI_COMMIT_SHA
 ARG CI_COMMIT_REF_NAME
 ARG CI_PIPELINE_ID
 
-# Build
-RUN npm run build
+# Build. One RUN on purpose: the CI builder (kaniko) stores a copy of what every RUN
+# leaves behind, also in stages that are thrown away. So install, build and delete
+# the packages in the same RUN.
+RUN env -u CI npm ci && \
+    npm run build && \
+    rm -rf ~/.npm node_modules
 
 # Production stage - serve with nginx (unprivileged for OpenShift)
 FROM nginxinc/nginx-unprivileged:alpine
