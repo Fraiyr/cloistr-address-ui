@@ -22,7 +22,7 @@ function App() {
   return (
     <ThemeProvider>
       <ToastProvider>
-        <SharedAuthProvider signerUrl={serviceConfig.signerUrl}>
+        <SharedAuthProvider signerUrl={serviceConfig.signerUrl} rememberExtension>
           <BrowserRouter>
             <ScrollToTop />
             <Layout>

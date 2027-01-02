@@ -4,6 +4,8 @@ import { useNostrAuth } from '@cloistr/ui/auth'
 import { LoginPrompt } from '@cloistr/ui/components'
 import { api } from '../lib/api'
 import { PaymentQR } from '../components'
+import { ExtensionNeeded } from '../components/ExtensionNeeded'
+import { needsClick, useExtensionWait } from '../lib/extension'
 import type { PurchaseQuoteResponse, PurchaseInvoiceResponse } from '../lib/types'
 import { formatPrice, formatTier } from '../lib/pricing'
 import { nip05Address } from '../lib/config'
@@ -56,6 +58,7 @@ function PurchaseBy() {
 
     setLoading(true)
     setError(null)
+    setWaiting(false)
 
     try {
       api.setSigner(signer)
@@ -66,11 +69,14 @@ function PurchaseBy() {
         setError(`${nip05Address(params.username ?? '')} is no longer available`)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load quote')
+      if (needsClick(err)) setWaiting(true)
+      else setError(err instanceof Error ? err.message : 'Failed to load quote')
     } finally {
       setLoading(false)
     }
   }
+
+  const { waiting, setWaiting } = useExtensionWait(() => void loadQuote())
 
   const stop = (message: string, retry: string | null) => {
     if (pollTimer.current) clearInterval(pollTimer.current)
@@ -177,6 +183,10 @@ function PurchaseBy() {
 
           {authState.pubkey && loading && (
             <div className="loading">Loading...</div>
+          )}
+
+          {authState.pubkey && waiting && !loading && (
+            <ExtensionNeeded what="your price is shown" action="Show my price" onContinue={loadQuote} />
           )}
 
           {authState.pubkey && error && !invoice && (

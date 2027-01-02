@@ -4,6 +4,8 @@ import { useNostrAuth } from '@cloistr/ui/auth'
 import { LoginPrompt } from '@cloistr/ui/components'
 import { api } from '../lib/api'
 import { LightningConfig, CreditBalance, RelayHints, AddressTransfer, StorageTopups } from '../components'
+import { ExtensionNeeded } from '../components/ExtensionNeeded'
+import { needsClick, useExtensionWait } from '../lib/extension'
 import type { AddressResponse, CreditBalanceResponse } from '../lib/types'
 import { nip05Suffix } from '../lib/config'
 import { nip19 } from 'nostr-tools'
@@ -37,6 +39,7 @@ function DashboardOf() {
 
     setLoading(true)
     setError(null)
+    setWaiting(false)
 
     try {
       api.setSigner(signer)
@@ -46,6 +49,10 @@ function DashboardOf() {
         api.getCredits(),
       ])
 
+      if ([addressRes, creditsRes].some((r) => r.status === 'rejected' && needsClick(r.reason))) {
+        setWaiting(true)
+        return
+      }
       if (addressRes.status === 'rejected') throw addressRes.reason
       setAddress(addressRes.value)
       if (creditsRes.status === 'fulfilled') {
@@ -61,6 +68,8 @@ function DashboardOf() {
       setLoading(false)
     }
   }
+
+  const { waiting, setWaiting } = useExtensionWait(() => void loadData())
 
   const handleSaveLightning = async (config: any) => {
     if (!signer) return
@@ -133,7 +142,11 @@ function DashboardOf() {
             </>
           )}
 
-          {authState.pubkey && !loading && !error && (
+          {authState.pubkey && waiting && !loading && (
+            <ExtensionNeeded what="your addresses are shown" action="Show my dashboard" onContinue={loadData} />
+          )}
+
+          {authState.pubkey && !loading && !waiting && !error && (
             address ? (
               <div className="dashboard-content">
                 <section className="address-section">
