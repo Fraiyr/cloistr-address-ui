@@ -17,6 +17,9 @@ include:
   - project: 'coldforge/ci-templates'
     ref: main
     file: '/templates/frontend-smoke.yml'
+  - project: 'coldforge/ci-templates'
+    ref: main
+    file: '/templates/vuln-gate.yml'
 
 # Auto-update @cloistr/ui when triggered from upstream
 update-dependency:
@@ -110,3 +113,8 @@ smoke-test:
     # The flag: nostr-tools requires ES modules, which Node 22.11 (this image) refuses.
     - npm install --prefix /tmp/nt --ignore-scripts --no-audit --no-fund "nostr-tools@$(node -p "require('./package-lock.json').packages['node_modules/nostr-tools'].version")"
     - NODE_PATH="$NODE_PATH:/tmp/nt/node_modules" node --experimental-require-module scripts/phone-width-check.cjs
+
+# Red when a merge request adds a library with a known flaw. How to read it, and
+# how to let one pass: ci-templates, templates/vuln-gate.yml.
+vuln:npm:
+  extends: .vuln-gate-npm
