@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useNostrAuth } from '@cloistr/ui/auth'
 import { nip05Address } from '../lib/config'
 
@@ -22,12 +23,12 @@ export function Welcome() {
                 Welcome back! Manage your Cloistr identity from your dashboard.
               </p>
               <div className="action-buttons">
-                <a href="/dashboard" className="btn btn-primary btn-large">
+                <Link to="/dashboard" className="btn btn-primary btn-large">
                   Go to Dashboard
-                </a>
-                <a href="/register" className="btn btn-secondary btn-large">
+                </Link>
+                <Link to="/register" className="btn btn-secondary btn-large">
                   Get Another Address
-                </a>
+                </Link>
               </div>
             </div>
           ) : (
@@ -38,12 +39,12 @@ export function Welcome() {
                 verifies your identity and lets you receive Lightning payments.
               </p>
               <div className="action-buttons">
-                <a href="/register" className="btn btn-primary btn-large">
+                <Link to="/register" className="btn btn-primary btn-large">
                   Get Your Address
-                </a>
-                <a href="/lookup" className="btn btn-secondary btn-large">
+                </Link>
+                <Link to="/lookup" className="btn btn-secondary btn-large">
                   Look Up an Address
-                </a>
+                </Link>
               </div>
             </div>
           )}

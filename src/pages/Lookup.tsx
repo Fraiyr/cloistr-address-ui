@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { cloistrNip05Host } from '../lib/config'
 
@@ -262,7 +263,7 @@ export function Lookup() {
                   <>
                     <p>No addresses found matching "{searchQuery}"</p>
                     <p className="no-results-hint">
-                      Want this address? <a href="/register">Register it on Cloistr</a>
+                      Want this address? <Link to="/register">Register it on Cloistr</Link>
                     </p>
                   </>
                 )}

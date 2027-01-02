@@ -5,3 +5,4 @@ export { CreditBalance } from './CreditBalance';
 export { RelayHints } from './RelayHints';
 export { AddressTransfer } from './AddressTransfer';
 export { StorageTopups } from './StorageTopups';
+export { ScrollToTop } from './ScrollToTop'

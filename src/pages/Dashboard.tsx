@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { useNostrAuth } from '@cloistr/ui/auth'
 import { LoginPrompt } from '@cloistr/ui/components'
@@ -230,9 +231,9 @@ function DashboardOf() {
               <div className="no-address">
                 <h2>No Address Found</h2>
                 <p>You don&apos;t own {nip05Suffix() ? `a ${nip05Suffix()}` : 'an'} address yet.</p>
-                <a href="/register" className="btn btn-primary">
+                <Link to="/register" className="btn btn-primary">
                   Get Your Address
-                </a>
+                </Link>
               </div>
             )
         )}

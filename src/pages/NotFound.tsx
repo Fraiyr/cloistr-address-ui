@@ -1,12 +1,13 @@
+import { Link } from 'react-router-dom'
 export function NotFound() {
   return (
     <div className="page not-found-page">
       <div className="not-found-content">
         <h1>404</h1>
         <p>Page not found</p>
-        <a href="/" className="btn btn-primary">
+        <Link to="/" className="btn btn-primary">
           Back to Home
-        </a>
+        </Link>
       </div>
     </div>
   )

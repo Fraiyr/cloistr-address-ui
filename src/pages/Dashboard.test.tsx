@@ -36,6 +36,7 @@ vi.mock('../components', () => ({
 }))
 
 import { render, screen, act, cleanup } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { nip19 } from 'nostr-tools'
 import { Dashboard } from './Dashboard'
 
@@ -49,7 +50,7 @@ describe('Dashboard', () => {
   it('still shows the address and settings when the credit balance cannot be loaded', async () => {
     api.getMyAddress.mockResolvedValue(ADDRESS)
     api.getCredits.mockRejectedValue(new Error('Me could not be reached just now.'))
-    render(<Dashboard />)
+    render(<MemoryRouter><Dashboard /></MemoryRouter>)
     await flush()
     expect(screen.getByText('alicewonder@example.test')).toBeTruthy()
     expect(screen.getByText('lightning settings')).toBeTruthy()
@@ -59,7 +60,7 @@ describe('Dashboard', () => {
   it('shows the linked key as an npub', async () => {
     api.getMyAddress.mockResolvedValue(ADDRESS)
     api.getCredits.mockResolvedValue({ balance_sats: 0 })
-    render(<Dashboard />)
+    render(<MemoryRouter><Dashboard /></MemoryRouter>)
     await flush()
     expect(screen.getByText(nip19.npubEncode(PUBKEY))).toBeTruthy()
   })
@@ -67,7 +68,7 @@ describe('Dashboard', () => {
   it('sends someone with no address to the sign-up page', async () => {
     api.getMyAddress.mockResolvedValue(null)
     api.getCredits.mockResolvedValue({ balance_sats: 0 })
-    render(<Dashboard />)
+    render(<MemoryRouter><Dashboard /></MemoryRouter>)
     await flush()
     expect(screen.getByRole('link', { name: /get your address/i }).getAttribute('href')).toBe('/register')
   })
@@ -83,7 +84,7 @@ describe('Dashboard', () => {
       ],
     })
     api.getCredits.mockResolvedValue({ balance_sats: 0 })
-    render(<Dashboard />)
+    render(<MemoryRouter><Dashboard /></MemoryRouter>)
     await flush()
     const list = screen.getByRole('list', { name: /your addresses/i })
     expect(list.textContent).toContain('alicewonder@example.test')

@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { ThemeProvider, ToastProvider, SharedAuthProvider, Header, Footer } from '@cloistr/ui/components'
 import '@cloistr/ui/styles'
 import { Welcome, Register, Lookup, Purchase, Success, Dashboard, NotFound } from './pages'
+import { ScrollToTop } from './components'
 import { serviceConfig } from './lib/config'
 import './index.css'
 
@@ -23,6 +24,7 @@ function App() {
       <ToastProvider>
         <SharedAuthProvider signerUrl={serviceConfig.signerUrl}>
           <BrowserRouter>
+            <ScrollToTop />
             <Layout>
               <Routes>
                 <Route path="/" element={<Welcome />} />

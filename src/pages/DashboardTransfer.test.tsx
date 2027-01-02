@@ -37,6 +37,7 @@ vi.mock('../components', async (orig) => ({
 }))
 
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { nip19, generateSecretKey, getPublicKey } from 'nostr-tools'
 import { Dashboard } from './Dashboard'
 
@@ -53,7 +54,7 @@ describe('Dashboard transfer', () => {
       .mockResolvedValue(null)
     api.getCredits.mockResolvedValue({ balance_sats: 0 })
     api.transferAddress.mockResolvedValue({})
-    render(<Dashboard />)
+    render(<MemoryRouter><Dashboard /></MemoryRouter>)
     await flush()
     fireEvent.change(screen.getByLabelText(/new owner/i), { target: { value: nip19.npubEncode(TARGET) } })
     fireEvent.click(screen.getByRole('button', { name: /continue/i }))
@@ -77,7 +78,7 @@ describe('Dashboard transfer', () => {
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^transfer/i })) })
       await flush()
     }
-    render(<Dashboard />)
+    render(<MemoryRouter><Dashboard /></MemoryRouter>)
     await flush()
     await transfer('alicewonder')
     expect(screen.getByText(/now belongs to/)).toBeTruthy()

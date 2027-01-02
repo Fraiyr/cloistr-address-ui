@@ -1,8 +1,27 @@
+# What a line may hold: the page's route and how it went. No visitor's address,
+# browser or previous page, and no name: /purchase/alice is logged as
+# /purchase/:name, and nothing after "?" at all.
+map $request_uri $me_route {
+    default                      other;
+    ~^/(\?|$)                    /;
+    ~^/register/?(\?|$)          /register;
+    ~^/lookup/?(\?|$)            /lookup;
+    ~^/dashboard/?(\?|$)         /dashboard;
+    ~^/purchase/                 /purchase/:name;
+    ~^/success/                  /success/:name;
+    ~^/assets/                   /assets/*;
+}
+log_format me_route escape=json '{"time":"$time_iso8601","method":"$request_method","route":"$me_route","status":$status,"bytes":$body_bytes_sent}';
+
 server {
     listen 8080;
     server_name _;
     root /usr/share/nginx/html;
     index index.html;
+
+    access_log /dev/stdout me_route;
+    # Lower levels name the visitor's address and the whole request.
+    error_log /dev/stderr alert;
 
     # Gzip compression
     gzip on;
