@@ -1523,3 +1523,11 @@ body {
 .address-display {
   overflow-wrap: anywhere;
 }
+
+.extension-needed {
+  text-align: center;
+}
+
+.extension-needed p {
+  margin-bottom: 1rem;
+}

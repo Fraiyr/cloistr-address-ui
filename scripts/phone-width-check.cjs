@@ -51,9 +51,10 @@ const relay = http.createServer((req, res) => {
     page = await browser.newPage({ viewport: { width: WIDTH, height: 900 } });
     await page.exposeFunction('standInSign', (e) => finalizeEvent(e, KEY));
     await page.addInitScript((pubkey) => {
+      window.asked = 0;
       window.nostr = {
-        getPublicKey: async () => pubkey,
-        signEvent: (e) => window.standInSign({ kind: e.kind, created_at: e.created_at, tags: e.tags, content: e.content }),
+        getPublicKey: async () => { window.asked++; return pubkey; },
+        signEvent: (e) => ++window.asked && window.standInSign({ kind: e.kind, created_at: e.created_at, tags: e.tags, content: e.content }),
       };
     }, ME);
     await page.route('**/api/v1/**', (route) => {
@@ -75,7 +76,7 @@ const relay = http.createServer((req, res) => {
       console.log(`[width] ${name}: ${over.by > 0 ? `${over.by} px too wide (${over.past.join(', ')})` : 'fits'}`);
       if (over.by > 0) wide.push(name);
     };
-    // Moves inside the app: a full load would drop the extension sign-in.
+    // Moves inside the app: after a full load the extension waits for a click.
     const go = (path) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, path);
 
     for (const [path, text] of [['/', /identity on Nostr/i], ['/register', /verified name/i], ['/lookup', 'Look Up Address']]) {
@@ -90,6 +91,26 @@ const relay = http.createServer((req, res) => {
     if (!(await extension.isVisible().catch(() => false))) await page.getByRole('button', { name: /other|more|advanced|nostr/i }).first().click();
     await extension.click();
     await check('/dashboard with two addresses', 'Your addresses');
+
+    // A reload keeps the extension sign-in, but asks the extension nothing and
+    // shows nothing of theirs until somebody clicks.
+    // The page reports on itself: to Chromium, whatever Playwright runs in a page
+    // (a wait or a look at its text too) is the act of a person, and would count
+    // as the click.
+    await page.addInitScript(() => setTimeout(() => window.report({
+      asked: window.asked, active: navigator.userActivation.isActive, text: document.body.innerText,
+    }), 8000));
+    const reported = new Promise((resolve) => page.exposeFunction('report', resolve));
+    await page.waitForTimeout(300);
+    await page.reload({ waitUntil: 'commit' });
+    const early = await reported;
+    console.log(`[width] after a reload: extension asked ${early.asked} times, user activation ${early.active}`);
+    if (early.asked || early.text.includes(address.username) || !/needs to confirm it is you/.test(early.text)) {
+      throw new Error(`after a reload, before a click: extension asked ${early.asked} times, page says: ${early.text.slice(0, 300)}`);
+    }
+    await check('/dashboard after a reload', /needs to confirm it is you/);
+    await page.getByRole('button', { name: 'Show my dashboard' }).click();
+    await check('/dashboard after the click', 'Your addresses');
 
     await page.getByPlaceholder(/npub/i).fill(OTHER);
     await page.getByRole('button', { name: 'Continue' }).click();

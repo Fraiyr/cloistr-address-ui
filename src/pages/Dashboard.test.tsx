@@ -26,7 +26,7 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('../lib/api', () => ({ api }))
 vi.mock('@cloistr/ui/auth', () => ({ useNostrAuth: () => ({ authState: { pubkey: 'a'.repeat(64) }, signer: {} }) }))
-vi.mock('@cloistr/ui/components', () => ({ LoginPrompt: () => <div>sign in</div> }))
+vi.mock('@cloistr/ui/components', () => ({ useSharedSession: () => ({ extensionAsleep: false }), LoginPrompt: () => <div>sign in</div> }))
 vi.mock('../components', () => ({
   LightningConfig: () => <div>lightning settings</div>,
   CreditBalance: ({ balance }: { balance: number }) => <div>credit {balance}</div>,

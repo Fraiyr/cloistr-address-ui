@@ -27,6 +27,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../lib/api', () => ({ api }))
 vi.mock('@cloistr/ui/auth', () => ({ useNostrAuth: () => auth.value }))
 vi.mock('@cloistr/ui/components', () => ({
+  useSharedSession: () => ({ extensionAsleep: false }),
   LoginPrompt: ({ callToAction }: { callToAction: string }) => <div>{callToAction}</div>,
 }))
 vi.mock('../components', () => ({
