@@ -98,11 +98,13 @@ smoke-test:
   # The shared smoke script, then a check that /config.js is complete and the
   # page shows no #cloistr-config-error (scripts/smoke-config-check.cjs), then
   # that /version.json names this pipeline's commit and is served uncached
-  # (scripts/version-json-check.cjs).
+  # (scripts/version-json-check.cjs), then the headers of the pages
+  # (scripts/page-headers-check.cjs).
   script:
     - node /tmp/smoke.js
     - node scripts/smoke-config-check.cjs
     - node scripts/version-json-check.cjs
+    - node scripts/page-headers-check.cjs
     # Every page fits a phone (spec me-core R10.1). Its stand-in extension signs
     # with the nostr-tools of our lockfile; this job has no node_modules.
     # The flag: nostr-tools requires ES modules, which Node 22.11 (this image) refuses.
