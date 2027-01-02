@@ -103,5 +103,8 @@ smoke-test:
     - node /tmp/smoke.js
     - node scripts/smoke-config-check.cjs
     - node scripts/version-json-check.cjs
-    # Every page fits a phone (spec me-core R10.1).
-    - node scripts/phone-width-check.cjs
+    # Every page fits a phone (spec me-core R10.1). Its stand-in extension signs
+    # with the nostr-tools of our lockfile; this job has no node_modules.
+    # The flag: nostr-tools requires ES modules, which Node 22.11 (this image) refuses.
+    - npm install --prefix /tmp/nt --ignore-scripts --no-audit --no-fund "nostr-tools@$(node -p "require('./package-lock.json').packages['node_modules/nostr-tools'].version")"
+    - NODE_PATH="$NODE_PATH:/tmp/nt/node_modules" node --experimental-require-module scripts/phone-width-check.cjs

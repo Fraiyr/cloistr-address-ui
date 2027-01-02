@@ -7,10 +7,13 @@
 // needs no account and no backend.
 const http = require('http');
 const { chromium } = require('playwright');
+const { finalizeEvent, generateSecretKey, getPublicKey } = require('nostr-tools/pure');
 
 const APP = new URL(process.env.SMOKE_URL || 'http://appundertest:8080');
 const WIDTH = 390;
-const ME = 'f2c892ea1bb515df1871053b32211a074861be6e47f7ad4ce236832fb481d88e';
+// A throwaway key that signs for real: @cloistr/auth checks what an extension hands back.
+const KEY = generateSecretKey();
+const ME = getPublicKey(KEY);
 const OTHER = '489601ed5e4a0c1dab46890e53eb63daba95bb21b7fffa9e214bd72f4ed90a46';
 const own = (username, main) => ({
   id: main ? 1 : 2, username, domain: 'cloistr.xyz', pubkey: ME, active: true, verified: true,
@@ -46,10 +49,11 @@ const relay = http.createServer((req, res) => {
   let page;
   try {
     page = await browser.newPage({ viewport: { width: WIDTH, height: 900 } });
+    await page.exposeFunction('standInSign', (e) => finalizeEvent(e, KEY));
     await page.addInitScript((pubkey) => {
       window.nostr = {
         getPublicKey: async () => pubkey,
-        signEvent: async (e) => ({ ...e, pubkey, id: '0'.repeat(64), sig: '0'.repeat(128) }),
+        signEvent: (e) => window.standInSign({ kind: e.kind, created_at: e.created_at, tags: e.tags, content: e.content }),
       };
     }, ME);
     await page.route('**/api/v1/**', (route) => {
